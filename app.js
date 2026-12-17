@@ -105,10 +105,11 @@ async function loadSnapshot() {
     const data = await res.json();
     snapshot = {
       updated_at: data.updated_at || null,
-      issues: Array.isArray(data.issues) ? data.issues : []
+      issues: Array.isArray(data.issues) ? data.issues : [],
+      error: null
     };
   } catch (e) {
-    snapshot = { updated_at: null, issues: [] };
+    snapshot = { updated_at: null, issues: [], error: e };
   }
   // 최근 활동 순으로 정렬
   const lastActivity = (issue) => {
@@ -133,10 +134,13 @@ async function loadList() {
       <h3>${escapeHtml(issue.title)}</h3>
       <span class="meta">#${issue.number} · ${formatWhen(issue.created_at)} 작성</span>
     </button>`).join("");
-  $("list-empty").hidden = tasks.length > 0;
-  $("list-status").textContent = tasks.length
-    ? `업무 글 ${tasks.length}개` + (snapshot.updated_at ? ` · ${formatWhen(snapshot.updated_at)} 기준` : "")
-    : "";
+  $("list-empty").hidden = tasks.length > 0 || Boolean(snapshot.error);
+  $("list-empty").textContent = "아직 대화가 없어요. 새 글이 올라오면 여기에 보여요.";
+  $("list-status").textContent = snapshot.error
+    ? "대화 내용을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침을 눌러주세요."
+    : tasks.length
+      ? `업무 글 ${tasks.length}개` + (snapshot.updated_at ? ` · ${formatWhen(snapshot.updated_at)} 기준` : "")
+      : "";
   document.querySelectorAll(".card").forEach((card) => {
     card.addEventListener("click", () => openIssue(Number(card.dataset.number)));
   });
@@ -224,6 +228,7 @@ $("delete-token").addEventListener("click", () => {
 
 $("toggle-token").addEventListener("click", () => {
   $("token-panel").hidden = !$("token-panel").hidden;
+  $("toggle-token").setAttribute("aria-expanded", String(!$("token-panel").hidden));
   if (!$("token-panel").hidden) $("token-panel").scrollIntoView({ behavior: "smooth" });
 });
 

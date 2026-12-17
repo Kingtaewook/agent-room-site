@@ -5,6 +5,7 @@
   --shadow:0 6px 20px rgba(90,70,120,.10);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
 body{
   margin:0; padding:0 16px 40px; background:linear-gradient(180deg,#fff1e6,#f3efff 55%,#eef7ff);
   color:var(--ink); font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;

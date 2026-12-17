@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "agent-room-v2";
+const CACHE_NAME = "agent-room-v3";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -55,21 +55,18 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 같은 출처 정적 파일은 캐시 우선 + 백그라운드 갱신
+  // 같은 출처 정적 파일은 네트워크 우선(옛 화면·새 코드가 섞이지 않게), 오프라인이면 캐시
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(request, { ignoreSearch: true }).then((cached) => {
-        const network = fetch(request)
-          .then((response) => {
-            if (response.ok) {
-              const copy = response.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-            }
-            return response;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }))
     );
   }
 });

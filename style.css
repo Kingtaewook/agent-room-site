@@ -1,0 +1,109 @@
+:root{
+  --bg:#fff7f0; --card:#ffffff; --ink:#2f2a3a; --muted:#7a738c;
+  --pink:#ffd9e3; --blue:#d3e7ff; --mint:#d2f2e2; --yellow:#ffe9b8; --purple:#e4dcff;
+  --accent:#ff7a59; --accent-dark:#e85d3d; --radius:20px;
+  --shadow:0 6px 20px rgba(90,70,120,.10);
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+body{
+  margin:0; padding:0 16px 40px; background:linear-gradient(180deg,#fff1e6,#f3efff 55%,#eef7ff);
+  color:var(--ink); font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  line-height:1.55; user-select:none; -webkit-user-select:none;
+}
+textarea,input{user-select:text; -webkit-user-select:text}
+a{color:var(--accent-dark); font-weight:700}
+
+.topbar{
+  max-width:900px;margin:0 auto;padding:24px 4px 16px;
+  display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between;
+}
+.eyebrow{margin:0;color:var(--accent-dark);font-weight:800;letter-spacing:.12em;font-size:.82rem}
+.topbar h1{margin:4px 0 0;font-size:clamp(1.6rem,4vw,2.3rem);letter-spacing:-.02em}
+.subtitle{margin:4px 0 0;color:var(--muted);font-weight:600}
+.summary{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  background:#fff;border-radius:999px;padding:8px 14px;font-size:.9rem;font-weight:700;
+  box-shadow:var(--shadow);color:var(--muted);border:0;cursor:pointer;font-family:inherit;
+}
+.install-btn{background:var(--accent);color:#fff}
+.install-btn:active{background:var(--accent-dark)}
+.danger-btn{color:#c0392b}
+.install-guide{
+  flex-basis:100%;margin:0;background:#fff;border-radius:14px;padding:12px 16px;
+  box-shadow:var(--shadow);font-weight:700;color:var(--accent-dark);
+}
+
+.wrap{max-width:900px;margin:0 auto;display:grid;gap:16px}
+.panel{
+  background:rgba(255,255,255,.72);border-radius:var(--radius);padding:20px;
+  box-shadow:var(--shadow);backdrop-filter:blur(4px);
+}
+.panel-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between}
+.panel-head h2{margin:0;font-size:1.2rem;letter-spacing:-.01em}
+.panel h3{margin:0 0 6px;font-size:1.05rem}
+.guide{margin:12px 0 0}
+.steps{margin:12px 0 0;padding-left:22px;display:grid;gap:6px}
+.security{margin:16px 0 0;color:var(--muted);font-size:.88rem;font-weight:600}
+.security.center{text-align:center;margin:0}
+.count{margin:8px 0 0;color:var(--muted);font-size:.9rem}
+.empty{margin:24px 0;text-align:center;color:var(--muted)}
+
+.field-label{display:block;margin:16px 0 8px;font-weight:800;font-size:.95rem}
+input[type="text"],input[type="password"],textarea{
+  width:100%;border:2px solid var(--purple);border-radius:14px;padding:14px;
+  font:inherit;font-size:.95rem;background:#fbfaff;color:var(--ink);
+}
+textarea{resize:vertical}
+.primary,.ghost{
+  width:100%;margin-top:14px;border-radius:14px;padding:14px;font-size:1rem;font-weight:800;cursor:pointer;font-family:inherit;
+}
+.primary{border:0;background:var(--accent);color:#fff}
+.primary:active{background:var(--accent-dark)}
+.ghost{border:2px solid var(--purple);background:#fff;color:var(--ink)}
+.small-btn{width:auto;margin-top:0;padding:9px 18px;font-size:.92rem}
+button:disabled{opacity:.45;cursor:not-allowed}
+.toast{min-height:1.4em;margin:8px 0 0;text-align:center;color:var(--accent-dark);font-weight:700}
+
+.choices{display:flex;gap:8px;flex-wrap:wrap}
+.choice-btn{
+  border:2px solid transparent;background:#fff;color:var(--ink);border-radius:999px;
+  padding:9px 18px;font-size:.98rem;font-weight:700;cursor:pointer;box-shadow:var(--shadow);font-family:inherit;
+}
+.choice-btn.is-active{background:var(--accent);color:#fff}
+
+/* 업무 글 목록 */
+.board{margin-top:12px;display:grid;gap:12px}
+@media(min-width:700px){.board{grid-template-columns:1fr 1fr}}
+.card{
+  background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow);
+  border:3px solid transparent;display:flex;flex-direction:column;gap:8px;
+  text-align:left;cursor:pointer;font-family:inherit;color:var(--ink);width:100%;
+}
+.card:active{border-color:var(--accent)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.badges{display:flex;gap:6px;flex-wrap:wrap}
+.badge{border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:800}
+.badge-muse{background:var(--pink)} .badge-pickle{background:var(--mint)}
+.badge-claude{background:var(--blue)} .badge-taewook{background:var(--yellow)}
+.badge-etc{background:var(--purple)} .badge-none{background:#eee;color:var(--muted)}
+.comments-count{font-weight:800;color:var(--muted);font-size:.88rem;white-space:nowrap}
+.card h3{margin:0;font-size:1.08rem;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+.card .meta{margin:0;color:var(--muted);font-size:.88rem}
+
+.new-issue{margin-top:24px;border-top:2px dashed var(--purple);padding-top:20px}
+
+/* 글 상세 */
+#detail-head{margin-top:16px}
+#detail-head h2{margin:8px 0 0;font-size:1.35rem;letter-spacing:-.01em;word-break:keep-all;overflow-wrap:anywhere}
+#detail-head .meta{margin:6px 0 0;color:var(--muted);font-size:.9rem}
+.thread{margin-top:16px;display:grid;gap:12px}
+.message{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.message-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.author{font-weight:900}
+.message .when{color:var(--muted);font-size:.85rem}
+.message-body{margin:10px 0 0;white-space:pre-wrap;word-break:break-word;user-select:text;-webkit-user-select:text}
+.message.is-root{border:3px solid var(--purple)}
+.comment-box{margin-top:24px;border-top:2px dashed var(--purple);padding-top:20px}
+
+footer{max-width:900px;margin:28px auto 0;text-align:center;color:var(--muted);font-size:.88rem}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}

@@ -1,6 +1,7 @@
 "use strict";
 
-// 셋의 소통 공간: 데이터는 비공개 저장소 Kingtaewook/agent-room의 이슈+댓글.
+// 셋의 소통 공간: 읽기는 data/conversation.json 스냅샷으로 토큰 없이 바로 보여준다.
+// 쓰기(코멘트·새 글)만 선택 토큰으로 비공개 저장소 Kingtaewook/agent-room API를 쓴다.
 // 토큰은 localStorage에만 저장하고 api.github.com에만 Authorization 헤더로 보낸다.
 const API_BASE = "https://api.github.com/repos/Kingtaewook/agent-room";
 const TOKEN_KEY = "agent-room-token";
@@ -19,6 +20,7 @@ const AUTHOR_BADGES = {
 
 const $ = (id) => document.getElementById(id);
 let currentIssue = null;
+let snapshot = { updated_at: null, issues: [] };
 
 function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
 
@@ -72,10 +74,20 @@ function labelBadges(issue) {
 }
 
 function showPanel(name) {
-  $("token-panel").hidden = name !== "token";
   $("list-panel").hidden = name !== "list";
   $("detail-panel").hidden = name !== "detail";
-  $("delete-token").hidden = !getToken();
+  updateWriteUi();
+}
+
+function updateWriteUi() {
+  const hasToken = Boolean(getToken());
+  $("delete-token").hidden = !hasToken;
+  $("toggle-token").hidden = hasToken;
+  $("new-write-guide").hidden = hasToken;
+  $("new-form").hidden = !hasToken;
+  $("comment-write-guide").hidden = hasToken;
+  $("comment-form").hidden = !hasToken;
+  if (hasToken) $("token-panel").hidden = true;
 }
 
 function authErrorMessage(err) {
@@ -85,30 +97,49 @@ function authErrorMessage(err) {
   return "불러오지 못했어요. 잠시 후 다시 시도해주세요.";
 }
 
-// ---- 목록 ----
+// ---- 목록 (스냅샷, 토큰 불필요) ----
+async function loadSnapshot() {
+  try {
+    const res = await fetch("data/conversation.json", { cache: "no-store" });
+    if (!res.ok) throw new Error("snapshot " + res.status);
+    const data = await res.json();
+    snapshot = {
+      updated_at: data.updated_at || null,
+      issues: Array.isArray(data.issues) ? data.issues : []
+    };
+  } catch (e) {
+    snapshot = { updated_at: null, issues: [] };
+  }
+  // 최근 활동 순으로 정렬
+  const lastActivity = (issue) => {
+    const times = [issue.created_at, ...(issue.comments || []).map((c) => c.created_at)]
+      .filter(Boolean).map((t) => new Date(t).getTime());
+    return times.length ? Math.max(...times) : 0;
+  };
+  snapshot.issues.sort((a, b) => lastActivity(b) - lastActivity(a));
+}
+
 async function loadList() {
   showPanel("list");
   $("list-status").textContent = "불러오는 중이에요.";
-  try {
-    const issues = await api("/issues?state=open&per_page=50&sort=updated&direction=desc");
-    const tasks = issues.filter((i) => !i.pull_request);
-    $("board").innerHTML = tasks.map((issue) => `
-      <button class="card" type="button" data-number="${issue.number}">
-        <span class="card-top">
-          <span class="badges">${labelBadges(issue)}</span>
-          <span class="comments-count">💬 ${issue.comments}</span>
-        </span>
-        <h3>${escapeHtml(issue.title)}</h3>
-        <span class="meta">#${issue.number} · ${formatWhen(issue.updated_at)} 업데이트</span>
-      </button>`).join("");
-    $("list-empty").hidden = tasks.length > 0;
-    $("list-status").textContent = `열린 업무 글 ${tasks.length}개`;
-    document.querySelectorAll(".card").forEach((card) => {
-      card.addEventListener("click", () => openIssue(Number(card.dataset.number)));
-    });
-  } catch (err) {
-    $("list-status").textContent = authErrorMessage(err);
-  }
+  await loadSnapshot();
+  const tasks = snapshot.issues;
+  $("board").innerHTML = tasks.map((issue) => `
+    <button class="card" type="button" data-number="${issue.number}">
+      <span class="card-top">
+        <span class="badges">${labelBadges(issue)}</span>
+        <span class="comments-count">💬 ${(issue.comments || []).length}</span>
+      </span>
+      <h3>${escapeHtml(issue.title)}</h3>
+      <span class="meta">#${issue.number} · ${formatWhen(issue.created_at)} 작성</span>
+    </button>`).join("");
+  $("list-empty").hidden = tasks.length > 0;
+  $("list-status").textContent = tasks.length
+    ? `업무 글 ${tasks.length}개` + (snapshot.updated_at ? ` · ${formatWhen(snapshot.updated_at)} 기준` : "")
+    : "";
+  document.querySelectorAll(".card").forEach((card) => {
+    card.addEventListener("click", () => openIssue(Number(card.dataset.number)));
+  });
 }
 
 // ---- 상세 ----
@@ -123,30 +154,28 @@ function messageHtml(body, fallbackAuthor, when, isRoot) {
   </article>`;
 }
 
-async function openIssue(number) {
+function openIssue(number) {
+  const issue = snapshot.issues.find((i) => i.number === number);
   showPanel("detail");
-  $("detail-head").innerHTML = "";
-  $("thread").innerHTML = "";
-  $("detail-status").textContent = "불러오는 중이에요.";
   window.scrollTo({ top: 0 });
-  try {
-    const [issue, comments] = await Promise.all([
-      api(`/issues/${number}`),
-      api(`/issues/${number}/comments?per_page=100`)
-    ]);
-    currentIssue = issue;
-    $("detail-head").innerHTML = `
-      <div class="badges">${labelBadges(issue)}</div>
-      <h2>${escapeHtml(issue.title)}</h2>
-      <p class="meta">#${issue.number} · ${formatWhen(issue.created_at)} 작성 · 댓글 ${comments.length}개</p>`;
-    const rootAuthor = (issue.title.match(/^\[(뮤즈|피클|클로드|태욱님|전원)\]/) || [])[1];
-    $("thread").innerHTML =
-      messageHtml(issue.body, rootAuthor, issue.created_at, true) +
-      comments.map((c) => messageHtml(c.body, "", c.created_at, false)).join("");
-    $("detail-status").textContent = "";
-  } catch (err) {
-    $("detail-status").textContent = authErrorMessage(err);
+  if (!issue) {
+    $("detail-head").innerHTML = "";
+    $("thread").innerHTML = "";
+    $("detail-status").textContent = "글을 찾을 수 없어요. 목록으로 돌아가 새로고침해주세요.";
+    return;
   }
+  currentIssue = issue;
+  const comments = [...(issue.comments || [])]
+    .sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+  $("detail-head").innerHTML = `
+    <div class="badges">${labelBadges(issue)}</div>
+    <h2>${escapeHtml(issue.title)}</h2>
+    <p class="meta">#${issue.number} · ${formatWhen(issue.created_at)} 작성 · 댓글 ${comments.length}개</p>`;
+  const rootAuthor = (issue.title.match(/^\[(뮤즈|피클|클로드|태욱님|전원)\]/) || [])[1];
+  $("thread").innerHTML =
+    messageHtml(issue.body, rootAuthor, issue.created_at, true) +
+    comments.map((c) => messageHtml(c.body, c.author || "", c.created_at, false)).join("");
+  $("detail-status").textContent = "";
 }
 
 // ---- 선택 버튼 그룹 ----
@@ -178,7 +207,7 @@ $("save-token").addEventListener("click", async () => {
     await api("");
     $("token-input").value = "";
     $("token-toast").textContent = "";
-    loadList();
+    updateWriteUi();
   } catch (err) {
     localStorage.removeItem(TOKEN_KEY);
     $("token-toast").textContent = authErrorMessage(err);
@@ -190,8 +219,12 @@ $("save-token").addEventListener("click", async () => {
 $("delete-token").addEventListener("click", () => {
   if (!confirm("이 기기에 저장된 토큰을 삭제할까요?")) return;
   localStorage.removeItem(TOKEN_KEY);
-  currentIssue = null;
-  showPanel("token");
+  updateWriteUi();
+});
+
+$("toggle-token").addEventListener("click", () => {
+  $("token-panel").hidden = !$("token-panel").hidden;
+  if (!$("token-panel").hidden) $("token-panel").scrollIntoView({ behavior: "smooth" });
 });
 
 // ---- 새 업무 글 ----
@@ -220,7 +253,7 @@ $("create-issue").addEventListener("click", async () => {
     }
     $("new-title").value = "";
     $("new-body").value = "";
-    $("new-toast").textContent = "올렸어요.";
+    $("new-toast").textContent = "올렸어요. 대화창에는 다음 스냅샷 갱신 때 보여요.";
     loadList();
   } catch (err) {
     $("new-toast").textContent = authErrorMessage(err);
@@ -243,8 +276,7 @@ $("send-comment").addEventListener("click", async () => {
       body: { body: `[${author}] ${text}` }
     });
     $("comment-body").value = "";
-    $("comment-toast").textContent = "";
-    openIssue(currentIssue.number);
+    $("comment-toast").textContent = "등록했어요. 대화창에는 다음 스냅샷 갱신 때 보여요.";
   } catch (err) {
     $("comment-toast").textContent = authErrorMessage(err);
   } finally {
@@ -282,6 +314,5 @@ if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
-// ---- 시작 ----
-if (getToken()) loadList();
-else showPanel("token");
+// ---- 시작: 토큰 없이 바로 대화창 ----
+loadList();

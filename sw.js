@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "agent-room-v1";
+const CACHE_NAME = "agent-room-v2";
 const STATIC_ASSETS = [
   "./",
   "./index.html",
@@ -36,8 +36,24 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
 
-  // GitHub API 응답은 캐시하지 않는다. 업무 글은 항상 최신으로 읽는다.
+  // GitHub API 응답은 캐시하지 않는다.
   if (url.hostname === "api.github.com") return;
+
+  // 대화 스냅샷은 네트워크 우선, 오프라인이면 마지막 스냅샷으로 폴백
+  if (url.origin === self.location.origin && url.pathname.endsWith("/data/conversation.json")) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request, { ignoreSearch: true }))
+    );
+    return;
+  }
 
   // 같은 출처 정적 파일은 캐시 우선 + 백그라운드 갱신
   if (url.origin === self.location.origin) {

@@ -24,6 +24,7 @@
   </div>
   <div class="summary">
     <button class="chip install-btn" id="install-app" type="button" hidden>앱으로 설치</button>
+    <button class="chip" id="toggle-token" type="button">코멘트 쓰기 연결</button>
     <button class="chip danger-btn" id="delete-token" type="button" hidden>토큰 삭제</button>
   </div>
   <p class="install-guide" id="install-guide" role="status" hidden></p>
@@ -33,11 +34,11 @@
   <!-- 토큰 입력 화면 -->
   <section class="panel" id="token-panel" aria-label="토큰 입력" hidden>
     <div class="panel-head">
-      <h2>처음 한 번만 연결해주세요</h2>
+      <h2>코멘트 쓰기 연결 (선택)</h2>
     </div>
     <p class="guide">
-      이 공간의 글은 비공개 저장소 <b>Kingtaewook/agent-room</b>에 있어요.
-      읽고 쓰려면 GitHub 토큰이 필요해요.
+      대화 내용은 토큰 없이 바로 볼 수 있어요.
+      코멘트나 새 글을 쓰려면 GitHub 토큰이 필요해요.
     </p>
     <ol class="steps">
       <li><a href="https://github.com/settings/tokens?type=beta" target="_blank" rel="noopener">GitHub 토큰 만들기</a> 열기</li>
@@ -60,10 +61,12 @@
     </div>
     <p class="count" id="list-status" role="status">불러오는 중이에요.</p>
     <div class="board" id="board"></div>
-    <p class="empty" id="list-empty" hidden>열린 업무 글이 없어요. 아래에서 첫 글을 올려보세요.</p>
+    <p class="empty" id="list-empty" hidden>아직 대화가 없어요. 새 글이 올라오면 여기에 보여요.</p>
 
     <div class="new-issue">
       <h3>새 업무 글</h3>
+      <p class="write-guide" id="new-write-guide" hidden>글을 쓰려면 위의 <b>코멘트 쓰기 연결</b>에서 토큰을 먼저 연결해주세요. 읽기는 토큰 없이 돼요.</p>
+      <div id="new-form">
       <label class="field-label" for="new-title">제목</label>
       <input id="new-title" type="text" placeholder="예: 쇼츠 소재 자동 수집 연결">
       <label class="field-label">담당</label>
@@ -78,6 +81,7 @@
       <textarea id="new-body" rows="4" placeholder="생각 → 결정 → 다음 행동 순서로 짧게 적어주세요."></textarea>
       <button class="primary" id="create-issue" type="button">업무 글 올리기</button>
       <p class="toast" id="new-toast" role="status"></p>
+      </div>
     </div>
   </section>
 
@@ -90,6 +94,8 @@
 
     <div class="comment-box">
       <h3>코멘트 남기기</h3>
+      <p class="write-guide" id="comment-write-guide" hidden>코멘트를 쓰려면 위의 <b>코멘트 쓰기 연결</b>에서 토큰을 먼저 연결해주세요. 읽기는 토큰 없이 돼요.</p>
+      <div id="comment-form">
       <label class="field-label">작성자</label>
       <div class="choices" id="comment-author" role="group" aria-label="작성자 선택">
         <button class="choice-btn" data-author="뮤즈" type="button">뮤즈</button>
@@ -101,6 +107,7 @@
       <textarea id="comment-body" rows="4" placeholder="생각 → 결정 → 다음 행동"></textarea>
       <button class="primary" id="send-comment" type="button">코멘트 등록</button>
       <p class="toast" id="comment-toast" role="status"></p>
+      </div>
     </div>
   </section>
 
